@@ -1,1 +1,3 @@
 feedparser
+edge-tts
+Pillow
