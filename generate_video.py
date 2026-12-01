@@ -1,6 +1,14 @@
 
-import feedparser
+import asyncio
+import os
+import re
+import subprocess
+import textwrap
 from datetime import datetime, timezone
+
+import feedparser
+import edge_tts
+from PIL import Image, ImageDraw, ImageFont
 
 NEWS_URL = (
     "https://news.google.com/rss/search?"
@@ -8,27 +16,133 @@ NEWS_URL = (
     "&hl=en-US&gl=US&ceid=US:en"
 )
 
+OUTPUT = "AI_World_Today.mp4"
+AUDIO = "narration.mp3"
+IMAGE = "presenter.png"
+
+
+def get_font(size):
+    paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
+    for path in paths:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+
 def collect_news():
     feed = feedparser.parse(NEWS_URL)
     articles = []
 
-    for entry in feed.entries[:8]:
-        articles.append({
-            "title": entry.get("title", ""),
-            "link": entry.get("link", ""),
-            "published": entry.get("published", "")
-        })
+    for entry in feed.entries[:6]:
+        title = re.sub(r"<[^>]+>", "", entry.get("title", "")).strip()
+        if title:
+            articles.append(title)
+
+    if not articles:
+        raise RuntimeError("No AI news headlines were found.")
 
     return articles
 
+
+def make_script(articles):
+    lines = [
+        "Welcome to AI World Today.",
+        "Here are the latest artificial intelligence headlines."
+    ]
+
+    for index, title in enumerate(articles, start=1):
+        lines.append(f"News number {index}. {title}.")
+
+    lines.append(
+        "That is your AI news update. Follow AI World Today for more."
+    )
+    return " ".join(lines)
+
+
+async def make_voice(script):
+    voice = edge_tts.Communicate(
+        script,
+        voice="en-US-GuyNeural",
+        rate="+0%"
+    )
+    await voice.save(AUDIO)
+
+
+def make_presenter_image(articles):
+    width, height = 1280, 720
+    img = Image.new("RGB", (width, height), "#101B35")
+    draw = ImageDraw.Draw(img)
+
+    draw.text((65, 45), "AI WORLD TODAY",
+              font=get_font(52), fill="#FFFFFF")
+    draw.text((65, 115), "YOUR DAILY AI NEWS",
+              font=get_font(25), fill="#58D5FF")
+
+    y = 190
+    for index, title in enumerate(articles, start=1):
+        draw.text((70, y), f"{index}.", font=get_font(25),
+                  fill="#58D5FF")
+        wrapped = textwrap.wrap(title, width=52)
+        for line in wrapped[:2]:
+            draw.text((125, y), line, font=get_font(22),
+                      fill="#FFFFFF")
+            y += 34
+        y += 18
+        if y > 600:
+            break
+
+    # Simple illustrated presenter
+    draw.ellipse((1010, 210, 1190, 390), fill="#E6B99A")
+    draw.ellipse((1035, 265, 1055, 285), fill="#172033")
+    draw.ellipse((1145, 265, 1165, 285), fill="#172033")
+    draw.arc((1070, 285, 1135, 345), 0, 180, fill="#7B3434", width=5)
+    draw.rounded_rectangle((970, 390, 1230, 690),
+                           radius=80, fill="#2774A8")
+    draw.text((1005, 630), "AI HOST",
+              font=get_font(25), fill="#FFFFFF")
+
+    img.save(IMAGE)
+
+
+def make_video():
+    command = [
+        "ffmpeg", "-y",
+        "-loop", "1", "-i", IMAGE,
+        "-i", AUDIO,
+        "-c:v", "libx264",
+        "-tune", "stillimage",
+        "-c:a", "aac",
+        "-b:a", "128k",
+        "-pix_fmt", "yuv420p",
+        "-shortest",
+        "-vf", "scale=1280:720",
+        OUTPUT
+    ]
+    subprocess.run(command, check=True)
+
+
+def main():
+    print("Collecting AI news...")
+    articles = collect_news()
+
+    print("Preparing narration...")
+    script = make_script(articles)
+    print(script)
+
+    print("Generating voice...")
+    asyncio.run(make_voice(script))
+
+    print("Creating presenter image...")
+    make_presenter_image(articles)
+
+    print("Creating video...")
+    make_video()
+
+    print("Video created:", OUTPUT)
+
+
 if __name__ == "__main__":
-    news = collect_news()
-
-    print("AI WORLD TODAY")
-    print("Collected:", datetime.now(timezone.utc).isoformat())
-    print()
-
-    for number, article in enumerate(news, start=1):
-        print(f"{number}. {article['title']}")
-        print(article["link"])
-        print()
+    main()
