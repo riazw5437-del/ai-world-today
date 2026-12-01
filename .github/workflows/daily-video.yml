@@ -1,0 +1,22 @@
+
+name: AI World Today Daily Video
+
+on:
+  schedule:
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download project files
+        uses: actions/checkout@v4
+
+      - name: Check workflow
+        run: |
+          echo "AI World Today automation started"
+          date -u
