@@ -4,11 +4,15 @@ import os
 import re
 import subprocess
 import textwrap
-from datetime import datetime, timezone
+import json
+from datetime import datetime
 
 import feedparser
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
+from google.oauth2 import service_account
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaFileUpload
 
 NEWS_URL = (
     "https://news.google.com/rss/search?"
@@ -19,6 +23,7 @@ NEWS_URL = (
 OUTPUT = "AI_World_Today.mp4"
 AUDIO = "narration.mp3"
 IMAGE = "presenter.png"
+DRIVE_FOLDER_ID = "12hRGpnKyNjfWZm6R6JOBPjRoI3pA-TdE"
 
 
 def get_font(size):
@@ -94,11 +99,11 @@ def make_presenter_image(articles):
         if y > 600:
             break
 
-    # Simple illustrated presenter
     draw.ellipse((1010, 210, 1190, 390), fill="#E6B99A")
     draw.ellipse((1035, 265, 1055, 285), fill="#172033")
     draw.ellipse((1145, 265, 1165, 285), fill="#172033")
-    draw.arc((1070, 285, 1135, 345), 0, 180, fill="#7B3434", width=5)
+    draw.arc((1070, 285, 1135, 345), 0, 180,
+             fill="#7B3434", width=5)
     draw.rounded_rectangle((970, 390, 1230, 690),
                            radius=80, fill="#2774A8")
     draw.text((1005, 630), "AI HOST",
@@ -124,6 +129,42 @@ def make_video():
     subprocess.run(command, check=True)
 
 
+def upload_to_drive():
+    print("Connecting to Google Drive...")
+
+    key_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
+    if not key_json:
+        raise RuntimeError("Google service account secret is missing.")
+
+    credentials_info = json.loads(key_json)
+    credentials = service_account.Credentials.from_service_account_info(
+        credentials_info,
+        scopes=["https://www.googleapis.com/auth/drive"]
+    )
+
+    drive = build("drive", "v3", credentials=credentials)
+
+    metadata = {
+        "name": OUTPUT,
+        "parents": [DRIVE_FOLDER_ID]
+    }
+
+    media = MediaFileUpload(
+        OUTPUT,
+        mimetype="video/mp4",
+        resumable=True
+    )
+
+    result = drive.files().create(
+        body=metadata,
+        media_body=media,
+        fields="id,name,webViewLink",
+        supportsAllDrives=True
+    ).execute()
+
+    print("Drive upload successful:", result.get("webViewLink"))
+
+
 def main():
     print("Collecting AI news...")
     articles = collect_news()
@@ -142,6 +183,9 @@ def main():
     make_video()
 
     print("Video created:", OUTPUT)
+
+    print("Uploading video to Google Drive...")
+    upload_to_drive()
 
 
 if __name__ == "__main__":
