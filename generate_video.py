@@ -185,7 +185,36 @@ def main():
     print("Video created:", OUTPUT)
 
     print("Uploading video to Google Drive...")
-    upload_to_drive()
+   
+import os
+import base64
+import requests
+
+def upload_to_drive():
+    video_path = "AI_World_Today.mp4"
+
+    with open(video_path, "rb") as video_file:
+        encoded_video = base64.b64encode(video_file.read()).decode("utf-8")
+
+    payload = {
+        "key": os.environ["UPLOAD_SECRET"],
+        "video": encoded_video
+    }
+
+    response = requests.post(
+        os.environ["UPLOAD_WEB_APP_URL"],
+        json=payload,
+        timeout=300
+    )
+
+    print("Google Drive response:", response.text)
+    response.raise_for_status()
+
+    if not response.text.startswith("SUCCESS:"):
+        raise RuntimeError("Google Drive upload failed: " + response.text)
+
+    print("Video uploaded successfully to Google Drive.")
+
 
 
 if __name__ == "__main__":
