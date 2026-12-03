@@ -30,7 +30,7 @@ jobs:
         run: |
           pip install -r requirements.txt
 
-      -      - name: Generate daily video and upload to Drive
+      -      -      - name: Generate daily video and upload to Drive
         env:
           UPLOAD_WEB_APP_URL: ${{ secrets.UPLOAD_WEB_APP_URL }}
           UPLOAD_SECRET: ${{ secrets.UPLOAD_SECRET }}
