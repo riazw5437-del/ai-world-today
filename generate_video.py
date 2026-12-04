@@ -122,8 +122,9 @@ def make_video():
         "-c:a", "aac",
         "-b:a", "128k",
         "-pix_fmt", "yuv420p",
-        "-shortest",
+                "-shortest",
         "-vf", "scale=1280:720",
+        "-movflags", "+faststart",
         OUTPUT
     ]
     subprocess.run(command, check=True)
