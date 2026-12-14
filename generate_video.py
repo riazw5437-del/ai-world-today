@@ -5,6 +5,7 @@ import re
 import subprocess
 import textwrap
 import json
+import requests
 from datetime import datetime
 
 import feedparser
