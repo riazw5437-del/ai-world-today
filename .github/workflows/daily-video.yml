@@ -1,8 +1,8 @@
-
 name: AI World Today Daily Video
 
 on:
   schedule:
+    # 20:30 Pakistan time (UTC+5), giving the workflow time to finish before 9 PM.
     - cron: '30 15 * * *'
   workflow_dispatch:
 
@@ -28,7 +28,8 @@ jobs:
 
       - name: Install Python packages
         run: |
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
       - name: Generate daily video and upload to Drive
         env:
@@ -36,10 +37,13 @@ jobs:
           UPLOAD_SECRET: ${{ secrets.UPLOAD_SECRET }}
         run: |
           python generate_video.py
+          test -s AI_World_Today.mp4
+          echo "Verified MP4 exists after generation and Drive upload."
 
       - name: Save video as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: AI-World-Today-Video
           path: AI_World_Today.mp4
+          if-no-files-found: error
           retention-days: 7
