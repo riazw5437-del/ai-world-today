@@ -236,7 +236,9 @@ def main():
     print(script)
 
     asyncio.run(make_voice(script))
-    make_presenter_image(articles)
+    if not os.path.isfile(IMAGE):
+        raise RuntimeError("The committed presenter.png file is missing from the repository.")
+    print("Using the professional presenter image from the repository.")
     make_video()
     upload_to_drive()
 
