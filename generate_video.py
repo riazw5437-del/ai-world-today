@@ -94,14 +94,16 @@ def collect_news():
 def make_script(articles):
     today = datetime.now().strftime("%A, %B %d")
     lines = [
-        f"Hello and welcome to AI World Today. Today is {today}.",
-        "Here are the latest developments from the world of artificial intelligence.",
+        "Hello everyone! I'm Vicky, and this is your AI World Today news roundup, "
+        "bringing you the latest developments from around the world. "
+        "Let's get started with today's top AI stories.",
+        f"Today is {today}.",
     ]
-    for index, title in enumerate(articles, start=1):
+    for index, title in enumerate(articles[:MAX_HEADLINES], start=1):
         lines.append(f"Story {index}. {title}.")
     lines.append(
-        "That is today's AI news briefing. Follow AI World Today for more updates. "
-        "Thank you for watching."
+        "That is today's AI World Today roundup. I'm Vicky. "
+        "Thank you for watching. Join us again for the latest developments in artificial intelligence."
     )
     return " ".join(lines)
 
